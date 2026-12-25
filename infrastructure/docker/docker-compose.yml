@@ -1,0 +1,25 @@
+# Запуск из корня репозитория:
+#   JWT_SECRET=$(openssl rand -hex 32) docker compose -f infrastructure/docker/docker-compose.yml up --build
+services:
+  gateway:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?задайте JWT_SECRET}
+    volumes:
+      - vexora-data:/app/data
+    restart: unless-stopped
+
+  # Подключаются при переходе на целевую архитектуру (см. docs/architecture):
+  # postgres:
+  #   image: postgres:16-alpine
+  #   environment: { POSTGRES_PASSWORD: ${POSTGRES_PASSWORD} }
+  #   volumes: [ "pgdata:/var/lib/postgresql/data", "../../db/migrations:/docker-entrypoint-initdb.d:ro" ]
+  # redis:
+  #   image: redis:7-alpine
+
+volumes:
+  vexora-data:

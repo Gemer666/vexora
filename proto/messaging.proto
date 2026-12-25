@@ -1,0 +1,121 @@
+syntax = "proto3";
+
+// Контракт messaging-service для будущего выноса в отдельный процесс (gateway -> gRPC).
+// Не используется dev-сервером; поля соответствуют REST-модели из docs/api/openapi.yaml.
+package vexora.messaging.v1;
+
+import "google/protobuf/empty.proto";
+
+service MessagingService {
+  rpc ListChats(ListChatsRequest) returns (ListChatsResponse);
+  rpc CreateDirectChat(CreateDirectChatRequest) returns (CreateChatResponse);
+  rpc CreateGroupChat(CreateGroupChatRequest) returns (CreateChatResponse);
+  rpc ListMessages(ListMessagesRequest) returns (ListMessagesResponse);
+  rpc SendMessage(SendMessageRequest) returns (SendMessageResponse);
+  rpc MarkRead(MarkReadRequest) returns (MarkReadResponse);
+  rpc SetTyping(SetTypingRequest) returns (google.protobuf.Empty);
+  // Поток событий для пользователя (message, chat, read, typing, presence).
+  rpc Subscribe(SubscribeRequest) returns (stream Event);
+}
+
+message User {
+  string id = 1;
+  string username = 2;
+  string display_name = 3;
+  bool online = 4;
+}
+
+message Message {
+  string id = 1;
+  string chat_id = 2;
+  string sender_id = 3;
+  string text = 4;
+  int64 created_at_ms = 5;
+  repeated string read_by = 6;
+}
+
+message Chat {
+  string id = 1;
+  enum Type {
+    TYPE_UNSPECIFIED = 0;
+    DIRECT = 1;
+    GROUP = 2;
+  }
+  Type type = 2;
+  string title = 3;
+  repeated User members = 4;
+  Message last_message = 5;
+  int32 unread = 6;
+  int64 created_at_ms = 7;
+}
+
+message ListChatsRequest { string user_id = 1; }
+message ListChatsResponse { repeated Chat chats = 1; }
+
+message CreateDirectChatRequest {
+  string user_id = 1;
+  string peer_id = 2;
+}
+message CreateGroupChatRequest {
+  string user_id = 1;
+  string title = 2;
+  repeated string member_ids = 3;
+}
+message CreateChatResponse {
+  Chat chat = 1;
+  bool created = 2;
+}
+
+message ListMessagesRequest {
+  string user_id = 1;
+  string chat_id = 2;
+  string before_message_id = 3;
+  int32 limit = 4;
+}
+message ListMessagesResponse {
+  repeated Message messages = 1;
+  bool has_more = 2;
+}
+
+message SendMessageRequest {
+  string user_id = 1;
+  string chat_id = 2;
+  string text = 3;
+}
+message SendMessageResponse { Message message = 1; }
+
+message MarkReadRequest {
+  string user_id = 1;
+  string chat_id = 2;
+}
+message MarkReadResponse { int32 updated = 1; }
+
+message SetTypingRequest {
+  string user_id = 1;
+  string chat_id = 2;
+}
+
+message SubscribeRequest { string user_id = 1; }
+
+message Event {
+  oneof payload {
+    Message message = 1;
+    Chat chat = 2;
+    ReadReceipt read = 3;
+    Typing typing = 4;
+    Presence presence = 5;
+  }
+}
+message ReadReceipt {
+  string chat_id = 1;
+  string user_id = 2;
+  repeated string message_ids = 3;
+}
+message Typing {
+  string chat_id = 1;
+  string user_id = 2;
+}
+message Presence {
+  string user_id = 1;
+  bool online = 2;
+}

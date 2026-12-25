@@ -1,0 +1,32 @@
+{
+  "name": "vexora-desktop",
+  "productName": "VEXORA",
+  "version": "0.1.0",
+  "private": true,
+  "description": "VEXORA — цифровая связь будущего (десктоп-клиент)",
+  "author": "VEXORATeam",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder",
+    "test": "node --test test/lib.test.js"
+  },
+  "build": {
+    "appId": "com.vexora.app",
+    "productName": "VEXORA",
+    "files": ["main.js", "preload.js", "lib.js", "setup.html", "setup.js", "setup.css", "icon.png", "package.json"],
+    "directories": { "buildResources": "build" },
+    "win": { "target": "nsis", "icon": "build/icon.png" },
+    "mac": { "target": "dmg", "icon": "build/icon.png" },
+    "linux": { "target": "AppImage", "icon": "build/icon.png" },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "VEXORA",
+      "language": "1049",
+      "include": "installer.nsh"
+    }
+  }
+}

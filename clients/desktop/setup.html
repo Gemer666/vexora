@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VEXORA — сервер</title>
+  <link rel="stylesheet" href="setup.css">
+</head>
+<body>
+  <form id="form" class="card">
+    <img class="logo" src="icon.png" alt="" width="72" height="72">
+    <h1>VEXORA</h1>
+    <p class="tagline">Цифровая связь будущего</p>
+    <p class="sub">Укажите сервер, к которому подключаться.</p>
+
+    <div class="row">
+      <div class="field grow">
+        <label for="address">Адрес</label>
+        <input id="address" type="text" placeholder="192.168.1.102 или chat.example.com" autocomplete="off" autofocus required>
+      </div>
+      <div class="field port">
+        <label for="port">Порт</label>
+        <input id="port" type="text" inputmode="numeric" placeholder="3000" autocomplete="off">
+      </div>
+    </div>
+    <p class="hint">Для ссылки вида <code>https://….trycloudflare.com</code> порт оставьте пустым.</p>
+
+    <div id="err" class="error"></div>
+    <button id="btn" type="submit">Подключиться</button>
+  </form>
+  <script src="setup.js"></script>
+</body>
+</html>

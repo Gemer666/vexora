@@ -1,0 +1,14 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: vexora-gateway
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["gateway:3000"]
+
+# Метрики, которые отдаёт gateway:
+#   vexora_http_requests_total, vexora_http_errors_total,
+#   vexora_sse_connections, vexora_users_total, vexora_messages_total
+# Пример алерта: rate(vexora_http_errors_total[5m]) / rate(vexora_http_requests_total[5m]) > 0.05
+# Grafana и Sentry подключаются отдельно; дашборды в репозиторий пока не добавлены.

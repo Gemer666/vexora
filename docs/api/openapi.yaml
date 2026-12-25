@@ -1,0 +1,295 @@
+openapi: 3.0.3
+info:
+  title: VEXORA API
+  version: 0.1.0
+  description: >
+    REST API мессенджера. Авторизация — заголовок `Authorization: Bearer <token>`.
+    Realtime — Server-Sent Events на `/api/events?token=<token>`.
+servers:
+  - url: http://localhost:3000
+security:
+  - bearer: []
+paths:
+  /health:
+    get:
+      summary: Проверка живости
+      security: []
+      responses:
+        '200': { description: OK }
+  /metrics:
+    get:
+      summary: Метрики в формате Prometheus
+      security: []
+      responses:
+        '200': { description: OK }
+  /api/auth/register:
+    post:
+      summary: Регистрация
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string, pattern: '^[a-zA-Z0-9_]{3,32}$', description: Сохраняется в нижнем регистре }
+                password: { type: string, minLength: 8, maxLength: 128 }
+                displayName: { type: string, maxLength: 64 }
+      responses:
+        '201': { $ref: '#/components/responses/AuthOk' }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /api/auth/login:
+    post:
+      summary: Вход
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string }
+                password: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/AuthOk' }
+        '401': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /api/me:
+    get:
+      summary: Текущий пользователь
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Error' }
+  /api/users:
+    get:
+      summary: Поиск пользователей по логину или имени
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 2 } }
+      responses:
+        '200':
+          description: До 20 пользователей, без текущего
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  users: { type: array, items: { $ref: '#/components/schemas/User' } }
+        '400': { $ref: '#/components/responses/Error' }
+  /api/chats:
+    get:
+      summary: Мои чаты (по убыванию времени последнего сообщения)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  chats: { type: array, items: { $ref: '#/components/schemas/Chat' } }
+    post:
+      summary: Создать чат
+      description: >
+        `{ userId }` — личный чат (если уже есть, возвращается существующий, код 200).
+        `{ title, memberIds }` — группа.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required: [userId]
+                  properties:
+                    userId: { type: string, format: uuid }
+                - type: object
+                  required: [title, memberIds]
+                  properties:
+                    title: { type: string, maxLength: 64 }
+                    memberIds: { type: array, items: { type: string, format: uuid } }
+      responses:
+        '200': { $ref: '#/components/responses/ChatOk' }
+        '201': { $ref: '#/components/responses/ChatOk' }
+        '400': { $ref: '#/components/responses/Error' }
+  /api/chats/{id}/messages:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: История сообщений (страница из последних, старые — через before)
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+        - { name: before, in: query, description: id сообщения; вернутся более ранние, schema: { type: string } }
+      responses:
+        '200':
+          description: Сообщения в хронологическом порядке
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  messages: { type: array, items: { $ref: '#/components/schemas/Message' } }
+                  hasMore: { type: boolean }
+        '404': { $ref: '#/components/responses/Error' }
+    post:
+      summary: Отправить сообщение
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string, minLength: 1, maxLength: 4000 }
+      responses:
+        '201':
+          description: Создано
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { $ref: '#/components/schemas/Message' }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/chats/{id}/read:
+    post:
+      summary: Отметить сообщения чата прочитанными
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Сколько сообщений отмечено
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  updated: { type: integer }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/chats/{id}/typing:
+    post:
+      summary: Сообщить, что пользователь печатает
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: OK }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/search:
+    get:
+      summary: Поиск по сообщениям в моих чатах (до 50, новые первыми)
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 2 } }
+        - { name: chatId, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results: { type: array, items: { $ref: '#/components/schemas/SearchHit' } }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/events:
+    get:
+      summary: Поток событий (SSE)
+      description: >
+        События: `ready`, `message`, `chat`, `read`, `typing`, `presence`.
+        Формат данных каждого — в docs/architecture/README.md.
+      security: []
+      parameters:
+        - { name: token, in: query, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: text/event-stream
+          content:
+            text/event-stream:
+              schema: { type: string }
+        '401': { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    User:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        username: { type: string }
+        displayName: { type: string }
+    Member:
+      allOf:
+        - $ref: '#/components/schemas/User'
+        - type: object
+          properties:
+            online: { type: boolean }
+    Message:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        chatId: { type: string, format: uuid }
+        senderId: { type: string, format: uuid }
+        text: { type: string }
+        createdAt: { type: integer, description: Unix-время в миллисекундах }
+        readBy: { type: array, items: { type: string, format: uuid }, description: Кто прочитал (включая отправителя) }
+    SearchHit:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        chatId: { type: string, format: uuid }
+        senderId: { type: string, format: uuid }
+        text: { type: string }
+        createdAt: { type: integer }
+    Chat:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string, enum: [direct, group] }
+        title: { type: string, description: Для личного чата — имя собеседника }
+        members: { type: array, items: { $ref: '#/components/schemas/Member' } }
+        lastMessage: { nullable: true, allOf: [{ $ref: '#/components/schemas/Message' }] }
+        unread: { type: integer }
+        createdAt: { type: integer }
+  responses:
+    AuthOk:
+      description: Токен и профиль
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              token: { type: string }
+              user: { $ref: '#/components/schemas/User' }
+    ChatOk:
+      description: Чат
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              chat: { $ref: '#/components/schemas/Chat' }
+    Error:
+      description: Ошибка
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error: { type: string }

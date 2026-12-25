@@ -1,0 +1,3 @@
+<resources>
+    <style name="Theme.Vexora" parent="Theme.AppCompat.DayNight.DarkActionBar" />
+</resources>
