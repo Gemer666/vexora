@@ -1,0 +1,58 @@
+name: Windows client
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore
+        run: dotnet restore clients\windows\Vexora.Windows.csproj
+
+      - name: Build (single-file exe)
+        run: |
+          dotnet publish clients\windows\Vexora.Windows.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            -o publish
+
+      - name: Upload VEXORA.exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: VEXORA-exe
+          path: publish\VEXORA.exe
+          if-no-files-found: error
+
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+        shell: pwsh
+
+      - name: Build installer
+        run: |
+          cd clients\windows
+          iscc installer.iss
+        shell: pwsh
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: VEXORA-Setup
+          path: dist\VEXORA-Setup-*.exe
+          if-no-files-found: error
