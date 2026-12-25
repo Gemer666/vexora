@@ -13,6 +13,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            clients/windows
+          sparse-checkout-cone-mode: false
 
       - name: Setup .NET 8
         uses: actions/setup-dotnet@v4
