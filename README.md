@@ -12,7 +12,7 @@
 Нужен Node.js 20+ (проверено на 22).
 
 ```bash
-npm start                 # http://localhost:3000
+npm start                 # http://localhost:3000 либо айпи сервера и порт
 node scripts/seed-demo.js # (в другом терминале) создаёт alice / bob с паролем demo-password
 npm test                  # e2e-тесты (13 сценариев: HTTP + SSE)
 ```
@@ -33,9 +33,8 @@ npm test                  # e2e-тесты (13 сценариев: HTTP + SSE)
 | `backend/search-service` | ✅ поиск по сообщениям (линейный, для dev) |
 | `clients/web` | ✅ SPA на чистом JS (светлая/тёмная тема, мобильная раскладка) |
 | `backend/media-service`, `notification-service`, `bot-service`, `admin-service` | 📝 заглушки с описанием ответственности и планируемого API |
-| `clients/desktop` | 🟡 Electron-оболочка с логотипом, настройкой адреса/порта и установщиком Windows (скрипт установщика не компилировался, см. `clients/desktop/README.md`) |
 | `clients/windows` | 🟡 **нативный клиент для Windows** (C# / WPF, без Electron): чаты, группы, realtime, поиск, установщик Inno Setup; не компилировался, см. `clients/windows/README.md` |
-| `clients/android` | 🟡 WebView-оболочка (Android Studio / Gradle) с настройкой адреса и порта сервера; не компилировалась, см. `clients/android/README.md` |
+| `clients/android` | 🟡 WebView-оболочка (Android Studio / Gradle) с настройкой адреса и порта сервера, см. `clients/android/README.md` |
 | `clients/ios` | 📝 заглушка с описанием API-контракта |
 | `db/migrations`, `proto`, `docs/api` | 📝 целевая схема Postgres, gRPC-контракт и OpenAPI (dev-сервер их не использует) |
 | `infrastructure/*` | 📝 Dockerfile, compose, k8s, CI, Prometheus — написаны, но **не запускались** |
@@ -61,7 +60,7 @@ proto/          gRPC/Protobuf
 tests/e2e/      сквозные тесты
 configs/        примеры конфигурации окружений
 scripts/        вспомогательные скрипты
-assets/         логотип (logo.png)
+assets/         логотип (logo.png) и прилагающие файлы 
 ```
 
 Документация: [`docs/architecture`](docs/architecture/README.md) · [`docs/onboarding`](docs/onboarding/README.md) · [`docs/api/openapi.yaml`](docs/api/openapi.yaml)
